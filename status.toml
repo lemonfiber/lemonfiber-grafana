@@ -1,0 +1,11 @@
+# What this repository implements, one row per requirement (OPS-R74).
+#
+# `done` means the requirement is met in full by what is here, `partial` that this
+# repository holds its part and the rest lives elsewhere, `open` that nothing here
+# meets it yet. The release gate and the no-stubs gate read this file; a pull
+# request that changes whether a requirement is met changes its row.
+#
+# The image's part of K1-R1, a renderer sending nothing off the machine, is the
+# Dockerfile's; the requirement is the core's and lemonfiber-plugins/grafana's to record.
+
+requirement = []
