@@ -26,4 +26,5 @@ The image of the offered metrics renderer: `ghcr.io/lemonfiber/grafana`, which
 - **Every base image is pinned by tag and digest** (ADR-0025).
 - **The manifest is `lemonfiber-plugins/grafana`'s.** Its posture, its starting files and its
   recordings live there, and a change here is proved against that manifest's `main`.
-- **No Python here.** Every check is spec's shared workflows'.
+- **No Python here.** Every check is spec's shared workflows', but for `settings.yml`, which
+  runs the image with no network and reads every setting of the Dockerfile back from Grafana.
