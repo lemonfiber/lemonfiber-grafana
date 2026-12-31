@@ -1,11 +1,12 @@
 # What this repository implements, one row per requirement (OPS-R74).
 #
-# `done` means the requirement is met in full by what is here, `partial` that this
-# repository holds its part and the rest lives elsewhere, `open` that nothing here
-# meets it yet. The release gate and the no-stubs gate read this file; a pull
-# request that changes whether a requirement is met changes its row.
-#
-# The image's part of K1-R1, a renderer sending nothing off the machine, is the
-# Dockerfile's; the requirement is the core's and lemonfiber-plugins/grafana's to record.
+# `done` means this repository's share of the requirement is finished, `partial` that
+# its share is started and not finished, `open` that nothing here meets it yet. A
+# requirement is met only where a searched repository records it `done` and none
+# records it `partial` or `open` (ADR-0065). The release gate and the no-stubs gate
+# read this file; a pull request that changes whether a requirement is met changes its
+# row.
 
-requirement = []
+requirement = [
+  { id = "K1-R1", state = "done", evidence = ["Dockerfile", ".github/workflows/settings.yml"] },
+]

@@ -16,6 +16,7 @@ upstream and pins it by digest.
 | Path | What it is |
 | --- | --- |
 | `Dockerfile` | The image, from Grafana's own pinned by tag and digest, with those settings |
+| `.github/workflows/settings.yml` | Runs the image with no network and reads each of those settings back from Grafana |
 | `status.toml` | The requirements this repository holds |
 
 ## How it is published
