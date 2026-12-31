@@ -1,10 +1,10 @@
-# Whether Grafana, run from this image, holds every setting the Dockerfile sets (K1-R1):
-# Grafana ignores a name it does not know, and says nothing of it.
+# Whether Grafana, run from this image, holds every setting the Dockerfile sets (K1-R1).
 #
-# The image runs with no network at all, so one that waits for something outside before it
-# answers does not come up either. Each setting is read back from Grafana's own answer. The
-# check is held to itself: it has to name a setting Grafana does not know and one that is
-# set to something else, and nothing beside them.
+# Each is read back from Grafana's own answer, and its name held to the defaults Grafana
+# ships: it answers a name it has no use for as if it were a setting. The image runs with no
+# network at all, so one that waits for something outside before it answers does not come up
+# either. The check is held to itself: it has to name a setting Grafana does not know and one
+# that is set to something else, and nothing beside them.
 name: settings
 on:
   pull_request:
@@ -56,12 +56,21 @@ jobs:
                   | ("GF_\($section)_\(.key)" | gsub("[.-]"; "_") | ascii_upcase) + "=" + (.value | tostring)'
           }
 
-          # Each of the settings $1 that $2 lacks or holds otherwise.
+          # Each setting the defaults shipped in the image $1 runs give a value, named as held.
+          known() {
+            docker exec "$1" cat /usr/share/grafana/conf/defaults.ini \
+              | awk -F= '/^\[/ { gsub(/[][]/, ""); section = $0; next }
+                  /^[A-Za-z0-9_.-]+ *=/ { name = $1; sub(/ +$/, "", name); name = "GF_" section "_" name
+                    gsub(/[.-]/, "_", name); print toupper(name) }'
+          }
+
+          # Each of the settings $1 whose name is not in $2, or that $3 holds otherwise.
           wrong() {
             local setting name line
             while IFS= read -r setting; do
               name="${setting%%=*}"
-              if ! line="$(grep -m1 "^${name}=" <<< "$2")"; then
+              line="$(grep -m1 "^${name}=" <<< "$3" || true)"
+              if ! grep -qx "$name" <<< "$2"; then
                 echo "${name} is not a setting Grafana knows"
               elif [ "$line" != "$setting" ]; then
                 echo "${name} is ${line#*=} and not ${setting#*=}"
@@ -75,8 +84,9 @@ jobs:
           echo "$wanted"
 
           started grafana
+          names="$(known grafana)"
           runs="$(held grafana)"
-          found="$(wrong "$wanted" "$runs")"
+          found="$(wrong "$wanted" "$names" "$runs")"
           if [ -n "$found" ]; then
             while IFS= read -r one; do echo "::error::${one}"; done <<< "$found"
             exit 1
@@ -85,10 +95,12 @@ jobs:
 
           first="${wanted%%$'\n'*}"
           name="${first%%=*}"
-          started control --env "${UNKNOWN}=false" --env "${name}=otherwise"
+          other=true
+          [ "${first#*=}" = false ] || other=false
+          started control --env "${UNKNOWN}=false" --env "${name}=${other}"
           runs="$(held control)"
-          found="$(wrong "${wanted}"$'\n'"${UNKNOWN}=false" "$runs")"
-          expected="${name} is otherwise and not ${first#*=}"$'\n'"${UNKNOWN} is not a setting Grafana knows"
+          found="$(wrong "${wanted}"$'\n'"${UNKNOWN}=false" "$names" "$runs")"
+          expected="${name} is ${other} and not ${first#*=}"$'\n'"${UNKNOWN} is not a setting Grafana knows"
           if [ "$found" != "$expected" ]; then
             echo "::error::the check does not see what is wrong: it found '${found}' where it had to find '${expected}'"
             exit 1
